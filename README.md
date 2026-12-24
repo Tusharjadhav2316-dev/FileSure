@@ -1,152 +1,195 @@
 # FileSure — Company Intelligence Platform
 
-A responsive, client-side Indian company search application built for the FileSure take-home assignment using a supplied CSV dataset of 600 fictional Indian companies.
+A fast, responsive, client-side company search platform built with React, TypeScript, Tailwind CSS v4, Fuse.js, PapaParse, and Three.js for exploring a curated dataset of **600 Indian companies**.
 
-> **Current Status:** Complete through Phase 5 (data ingestion, intelligent search, filtering/sorting/pagination, CSV export, Three.js lazy loading, accessibility hardening, and responsive polish). Deployment has **not** been started.
-
----
-
-## Screenshots
-
-- *Desktop Landing & 3D Corporate District* — add screenshot image to `docs/screenshots/` if publishing visual previews.
-- *Desktop Search Results & Export CSV Menu* — add screenshot image.
-- *Mobile Landing & Results View* — add screenshot image.
+Search by **registered name**, **previous company name**, **21-character CIN**, or **typo-tolerant fuzzy query** — then filter, sort, paginate, inspect, and export matching records to Excel-safe CSV.
 
 ---
 
-## Design & Implementation Highlights
+## Table of Contents
 
-- **Visual System:** Midnight Navy (`#0B1F3A`), Electric Blue (`#2563EB`), and Ice White (`#F5F8FF`) with `Plus Jakarta Sans` display typography and `Inter` body text.
-- **3D Experience:** Interactive Three.js miniature corporate district eagerly bundled with the main app so it renders immediately alongside the hero content (no lazy-loading delay/placeholder flash), with `ResizeObserver`, off-screen pause, `prefers-reduced-motion` support, WebGL fallback, and full GPU resource disposal.
-- **Data Integrity:** Strictly keys and deduplicates by the 21-character `company_number`; duplicate registered names and previous names remain distinct records.
-
----
-
-## Features
-
-- **Landing Page & 3D Scene:** Approved FileSure visual identity (Midnight Navy `#0B1F3A`, Electric Blue `#2563EB`, Ice White `#F5F8FF`, `Plus Jakarta Sans` + `Inter`) featuring an eagerly loaded interactive Three.js miniature corporate intelligence district with WebGL fallback, `prefers-reduced-motion` support, off-screen render pause, and full resource disposal.
-- **Intelligent Company Search:** Search across registered company names, previous company names, and 21-character company identification numbers (CIN), with typo tolerance via Fuse.js, explicit priority ranking, and deterministic tie-breaking.
-- **Duplicate-Name Integrity:** Uniqueness is enforced strictly on `company_number`. Multiple distinct companies sharing the same registered name (such as all five `Manthan Logistics Private Limited` records) or previous name always appear as separate cards.
-- **Filters & Sorting:** Dynamic state (10 states) and company status (`Active`, `Amalgamated`, `Strike Off`, `Under Liquidation`) filters derived from the validated dataset, combined with 7 sorting modes (`Relevance`, name A–Z/Z–A, newest/oldest incorporation date, highest/lowest paid-up capital).
-- **Pagination:** Client-side pagination (`10`, `20`, or `50` records per page) applied after search, filtering, and sorting, with automatic reset to page `1` and boundary clamping.
-- **CSV Export:**
-  - **Export all companies:** Downloads all 600 validated records regardless of search, filters, sort, or page.
-  - **Export current results:** Downloads every record matching the active search, state/status filters, and sort order (never limited to the current pagination page).
-  - Includes UTF-8 BOM for Microsoft Excel compatibility, RFC 4180 escaping, spreadsheet formula-injection neutralization on text fields (never modifying numeric capital values), descriptive date-stamped filenames, and automatic Blob Object URL cleanup.
-- **Accessibility:** Semantic landmarks, labeled form controls, keyboard-operable Export CSV menu (`ArrowDown`, `ArrowUp`, `Escape`), `aria-current="page"` pagination, `aria-live` announcements for export confirmations and CIN copy feedback, text-based status and match badges, and visible focus outlines.
+- [Key Features](#key-features)
+- [Design & 3D Experience](#design--3d-experience)
+- [Tech Stack](#tech-stack)
+- [Dataset Overview & Integrity Rules](#dataset-overview--integrity-rules)
+- [Search Engine & Ranking](#search-engine--ranking)
+- [CSV Export](#csv-export)
+- [Getting Started](#getting-started)
+- [Scripts & Verification](#scripts--verification)
+- [Deployment](#deployment)
+- [Architecture](#architecture)
+- [Known Limitations](#known-limitations)
 
 ---
 
-## Technology Stack
+## Key Features
 
-- **React** `19.3` & **TypeScript** `6.0` (strict mode)
-- **Vite** `8.4` (`@vitejs/plugin-react` `6.4`)
-- **Tailwind CSS** `4.3` (`@tailwindcss/vite` `4.3`)
-- **Three.js** `0.188` (3D corporate district scene, eagerly loaded for instant first paint)
-- **Lucide React** `1.96` (icons)
-- **PapaParse** `5.7` (CSV parsing & test round-trip verification)
-- **Fuse.js** `7.5` (fuzzy name matching)
-- **Vitest** `5.1`, **React Testing Library** `16.3`, & **jsdom** `29.1`
-- **Playwright** `1.66` (installed for future end-to-end testing)
-- **ESLint** `10.17` & **typescript-eslint** `8.77`
+- **Instant Multi-Mode Search:** Exact and partial CIN matching, exact/prefix/substring search on registered and previous names, and typo-tolerant fuzzy matching via Fuse.js.
+- **Previous Name Discovery:** Finds companies even after a name change (`90` records have recorded previous names), displaying the current registered company with a `Previous Name Match` indicator and preserving the `old_name` value.
+- **Duplicate-Name Safe:** Multiple companies sharing the exact same registered name (such as all five `Manthan Logistics Private Limited` records) or previous name always remain separate records keyed strictly by `company_number`.
+- **Dynamic Filters:** Filter by **State** (`10` states) and **Company Status** (`Active`, `Amalgamated`, `Strike Off`, `Under Liquidation`) derived directly from the validated dataset.
+- **7 Sorting Modes:** `Relevance` (preserves search ranking), Company Name (`A–Z` / `Z–A`), Incorporation Date (Newest / Oldest), and Paid-up Capital (Highest / Lowest) without mutating source data.
+- **Pagination:** Client-side pagination (`10`, `20`, or `50` records per page) applied after search, filtering, and sorting, with automatic page reset on control changes and safe boundary clamping.
+- **Excel-Ready CSV Export:** Export all `600` companies or all records matching the active search, filters, and sort order (never limited to the current pagination page), with UTF-8 BOM, RFC 4180 escaping, formula-injection protection, and date-stamped filenames.
+- **Accessible & Responsive:** Verified across desktop (`1440×900`), laptop (`1366×768`), tablet (`768×1024`), and mobile (`390×844` / `375×812`) with semantic landmarks, keyboard-operable Export CSV menu (`ArrowDown`, `ArrowUp`, `Escape`), `aria-live` feedback for copy/export actions, `aria-current="page"`, and visible focus outlines.
 
 ---
 
-## Dataset Structure
+## Design & 3D Experience
 
-The supplied dataset lives at `public/companies.csv` (served via Vite's `import.meta.env.BASE_URL`).
+- **Color Palette:** Midnight Navy `#0B1F3A`, Electric Blue `#2563EB`, and Ice White `#F5F8FF`
+- **Typography:** `Plus Jakarta Sans` for display headings and `Inter` for body text
+- **Interactive 3D Corporate District:** Built with Three.js (`CorporateDistrictScene.tsx`) featuring a marble circular plinth, glass curtain-wall HQ buildings, skybridges, a floating magnifying glass, frosted intelligence cards, animated connection pulses, and pointer parallax.
+  - **Eagerly loaded** alongside the hero bundle so the 3D district renders immediately on first paint with no lazy-load placeholder flash.
+  - Includes `ResizeObserver`, `IntersectionObserver` off-screen pause, pixel ratio capping (`≤ 2`), `prefers-reduced-motion` static rendering, a graceful WebGL fallback, and full GPU resource disposal on unmount.
 
-| Column | Required | Type / Format | Notes |
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| UI & Language | React `19.3`, TypeScript `6.0` (strict mode) |
+| Build Tool | Vite `8.4` (`@vitejs/plugin-react` `6.4`) |
+| Styling | Tailwind CSS `4.3` (`@tailwindcss/vite` `4.3`) |
+| 3D Graphics | Three.js `0.188` |
+| Icons | Lucide React `1.96` |
+| CSV Processing | PapaParse `5.7` |
+| Fuzzy Search | Fuse.js `7.5` |
+| Testing | Vitest `5.1`, React Testing Library `16.3`, `jsdom` `29.1`, Playwright `1.66` (installed for future E2E) |
+| Linting | ESLint `10.17`, `typescript-eslint` `8.77` |
+
+---
+
+## Dataset Overview & Integrity Rules
+
+The supplied CSV dataset is stored at `public/companies.csv` and fetched via a deployment-safe URL derived from Vite's `import.meta.env.BASE_URL`.
+
+| Column | Required | Type / Format | Validation Rule |
 | --- | --- | --- | --- |
-| `company_number` | Yes | 21-char string | Unique identifier (never use `name` as a React key) |
-| `name` | Yes | string | Registered name; duplicates are valid |
+| `company_number` | Yes | 21-char string | Unique identifier (used as React key and deduplication key) |
+| `name` | Yes | string | Registered name; duplicates are valid and preserved |
 | `old_name` | No | string | Previous name; empty string `""` when absent |
-| `state` | Yes | string | One of 10 states in the dataset |
-| `incorporated` | Yes | `YYYY-MM-DD` | Valid ISO calendar date |
+| `state` | Yes | string | Must be non-empty |
+| `incorporated` | Yes | `YYYY-MM-DD` | Valid strict UTC calendar date |
 | `status` | Yes | string | `Active`, `Amalgamated`, `Strike Off`, or `Under Liquidation` |
-| `paid_up_capital_inr` | Yes | finite number ≥ 0 | Parsed as a JS `number` |
+| `paid_up_capital_inr` | Yes | finite number ≥ 0 | Parsed strictly into a JS `number` |
+
+### Verified Dataset Benchmarks (`companiesCsv.integration.test.ts`)
+
+- **Records:** `600` total (`600` valid, `0` invalid, `600` unique 21-character CINs)
+- **Previous names:** `90` populated, `510` empty
+- **Statuses:** `Active` (`339`), `Amalgamated` (`91`), `Strike Off` (`85`), `Under Liquidation` (`85`)
+- **States (`10`):** Uttar Pradesh (`70`), Delhi (`70`), Gujarat (`67`), Rajasthan (`65`), Karnataka (`62`), Maharashtra (`60`), West Bengal (`57`), Tamil Nadu (`52`), Kerala (`52`), Telangana (`45`)
+- **Incorporation dates:** `1985-01-05` to `2024-12-17`
+- **Paid-up capital:** `₹2,00,000` to `₹4,99,00,000`
 
 ---
 
 ## Search Engine & Ranking
 
-Search logic lives in `src/features/companies/services/companySearchService.ts` and is independent of React UI components:
+The search engine (`src/features/companies/services/companySearchService.ts`) is completely decoupled from React:
 
-- **Query Normalization:** Trims whitespace, lowercases names, normalizes common punctuation to spaces, and collapses repeated spaces without stripping meaningful words (`Private`, `Limited`, `India`, etc.). Company numbers are trimmed and uppercased with internal characters preserved.
-- **Dual Fuse.js Indexes:** Separate single-key indexes for `normalizedName` (600 records) and non-empty `normalizedOldName` (90 records) prevent empty `old_name` values from distorting relevance scores and keep field attribution exact. `company_number` is excluded from fuzzy matching.
-- **Ranking Priority Order:**
-  1. `exact-company-number`
-  2. `exact-current-name`
-  3. `exact-previous-name`
-  4. `partial-company-number`
-  5. `current-name-prefix`
-  6. `previous-name-prefix`
-  7. `current-name-contains`
-  8. `previous-name-contains`
-  9. `fuzzy-current-name`
-  10. `fuzzy-previous-name`
-- **Tie-breakers:** Ascending internal relevance score (`0` for exact/prefix/substring, Fuse score for fuzzy), then locale-independent ascending `company_number`.
-- **Fuzzy Threshold Details (`DEFAULT_SEARCH_CONFIG`):** `fuzzyThreshold: 0.35` gates raw Bitap accuracy (`errors / patternLen` with `ignoreLocation: true`). Fuse.js then applies field-length normalization (`score ** fieldNorm`), so a final `result.score` can exceed `0.35` (e.g., `"kaveriya traidng"` scores `0.353553`). `maxFuzzyScore: 0.4` filters the final adjusted score.
+1. **Query Normalization (`normalizeSearchQuery.ts`):**
+   - For names: trims whitespace, lowercases, replaces common punctuation with spaces, and collapses repeated spaces without stripping meaningful words (`Private`, `Limited`, `India`, `Industries`, `Technologies`).
+   - For company numbers: trims and uppercases while preserving internal characters verbatim.
+2. **Dual Single-Key Fuse.js Indexes:**
+   - Separate indexes for `normalizedName` (`600` records) and non-empty `normalizedOldName` (`90` records) keep scoring unskewed by empty `old_name` values and preserve exact field attribution.
+   - `company_number` is **never** fuzzy-matched to prevent returning misleading lookalike identifiers.
+3. **Explicit Priority Ranking (`MATCH_PRIORITY`):**
+   1. `exact-company-number`
+   2. `exact-current-name`
+   3. `exact-previous-name`
+   4. `partial-company-number`
+   5. `current-name-prefix`
+   6. `previous-name-prefix`
+   7. `current-name-contains`
+   8. `previous-name-contains`
+   9. `fuzzy-current-name`
+   10. `fuzzy-previous-name`
+4. **Deduplication & Determinism:** Results are deduplicated strictly by `company_number` (keeping the highest-priority, lowest-score match). Ties break by ascending internal score (`0` for exact/prefix/substring, Fuse score for fuzzy), then locale-independent ascending `company_number`.
+5. **Fuzzy Thresholds (`DEFAULT_SEARCH_CONFIG`):** `minFuzzyQueryLength: 3`, `fuzzyThreshold: 0.35`, `fuzzyIgnoreLocation: true`, `maxFuzzyScore: 0.4`. In Fuse.js v7.5.0, `fuzzyThreshold` gates raw Bitap accuracy (`errors / patternLen`), after which field-length normalization (`score ** fieldNorm`) produces the final `result.score` filtered by `maxFuzzyScore`.
 
 ---
 
-## Filters, Sorting, Pagination & CSV Export
+## CSV Export
 
-Data flows cleanly in one direction inside `useCompanyResults()`:
+Data flows cleanly inside `useCompanyResults()`:
 
 ```text
-Validated Phase 2 dataset (useCompanies)
-  → Phase 3 search engine (useCompanySearch)
-  → State & status filtering (filterCompanies)
+Validated dataset (useCompanies)
+  → Search engine (useCompanySearch)
+  → State & status filters (filterCompanies)
   → Sorting (sortCompanies; Relevance preserves Phase 3 order)
-  → [Export Current Results reads this complete filtered+sorted list]
+  → [Export Current Results uses this full filtered + sorted list]
   → Pagination (paginateCompanies; 10 / 20 / 50 per page)
   → Company result cards
 ```
 
-### Exporting CSV Data
+Open **Export CSV** in the results toolbar:
 
-Open the **Export CSV** menu in the results toolbar:
-- **Export all companies (600)** → downloads `filesure-all-companies-YYYY-MM-DD.csv`
-- **Export current results (N)** → downloads `filesure-search-results-YYYY-MM-DD.csv` (disabled when `N === 0`)
+| Action | Filename | Scope |
+| --- | --- | --- |
+| **Export all companies (600)** | `filesure-all-companies-YYYY-MM-DD.csv` | Entire validated directory regardless of search, filters, sort, or page |
+| **Export current results (N)** | `filesure-search-results-YYYY-MM-DD.csv` | All `N` matching filtered & sorted records across every page (disabled when `N === 0`) |
 
-Exported CSV headers:
-`Company Number`, `Registered Company Name`, `Previous Company Name`, `State`, `Incorporation Date`, `Company Status`, `Paid-up Capital (INR)`
+**Export headers:** `Company Number`, `Registered Company Name`, `Previous Company Name`, `State`, `Incorporation Date`, `Company Status`, `Paid-up Capital (INR)`.
+
+Includes UTF-8 BOM (`\uFEFF`), RFC 4180 quoting/escaping, formula-injection prefixing (`'` for text cells starting with `=`, `+`, `-`, `@`, `\t`, or `\r` — never altering numeric capital), and automatic Blob Object URL cleanup.
 
 ---
 
 ## Getting Started
 
-### Installation
-
 ```bash
+git clone https://github.com/Tusharjadhav2316-dev/FileSure.git
+cd FileSure
 npm install
-```
-
-### Local Development
-
-```bash
 npm run dev
 ```
 
-### Testing & Verification Commands
+---
+
+## Scripts & Verification
 
 | Command | Description |
 | --- | --- |
-| `npx vitest run --maxWorkers=2` | Run all unit, component, and real-CSV integration tests |
-| `npm run test` | Run Vitest once with default worker settings |
-| `npm run test:watch` | Run Vitest in watch mode |
-| `npm run typecheck` | Run strict TypeScript checking (`tsc -b --noEmit`) |
+| `npm run dev` | Start the Vite development server |
+| `npm run typecheck` | Run strict TypeScript type checking (`tsc -b --noEmit`) |
 | `npm run lint` | Run ESLint across the repository |
+| `npx vitest run --maxWorkers=2` | Run the full Vitest suite (`10` files, `91` tests) |
+| `npm test` | Run Vitest once with default worker settings |
+| `npm run test:watch` | Run Vitest in watch mode |
 | `npm run build` | Type-check and build production assets into `dist/` |
 | `npm run preview` | Preview the production build locally |
 
+### Test Coverage Summary
+
+- **Dataset validation & normalization:** `validateAndNormalize.test.ts` (`22` tests) + `companiesCsv.integration.test.ts` (`1` real CSV test)
+- **Search engine & Fuse.js scoring:** `companySearch.test.ts` (`26` tests) + `companySearch.integration.test.ts` (`9` real CSV tests)
+- **Filters, sorting & pagination:** `resultsComposition.test.ts` (`8` tests) + `companyResults.integration.test.ts` (`3` real CSV tests)
+- **CSV export:** `csvExport.test.ts` (`10` tests) + `companyExportService.test.ts` (`3` tests) + `companyExport.integration.test.ts` (`4` real CSV tests)
+- **UI & user flows:** `App.test.tsx` (`5` tests)
+
 ---
 
-## Architecture Overview
+## Deployment
+
+This project is a static client-side Vite application with **no required environment variables**.
+
+Recommended Vercel settings:
+- **Framework Preset:** `Vite`
+- **Install Command:** `npm install`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variables:** None required
+
+---
+
+## Architecture
 
 ```text
-filesure-company-search/
+FileSure/
 ├── public/
 │   ├── companies.csv
 │   └── favicon.svg
@@ -214,6 +257,7 @@ filesure-company-search/
 ├── eslint.config.js
 ├── index.html
 ├── package.json
+├── package-lock.json
 ├── README.md
 ├── tsconfig.app.json
 ├── tsconfig.json
@@ -225,8 +269,6 @@ filesure-company-search/
 
 ## Known Limitations
 
-- **Approximate fuzzy matching:** Multi-error typos (such as `"kaveriya tardng"` or `"mnahtan logistcis"`) are returned by Fuse.js internally but excluded by `maxFuzzyScore: 0.4` to avoid weak noise. Thresholds are configurable via `CompanySearchConfig`.
-- **Single-key Fuse weights:** Because registered and previous names live in separate single-key Fuse indexes, Fuse.js normalizes each index's sole key weight to `1.0`. Current-name precedence is enforced by `MATCH_PRIORITY`.
-- **Main JS bundle size:** Because `CorporateDistrictScene` is eagerly imported so the 3D hero renders immediately on first load without a lazy-load flash, the main bundle is ~`896 kB` (`244 kB` gzipped).
-- **Browser ANGLE warning:** Chromium logs a non-fatal Three.js internal `texImage3D` warning (`FLIP_Y or PREMULTIPLY_ALPHA`) on WebGL initialization with no visual impact.
-- **Not deployed:** Production deployment configuration has not been added yet.
+- **Approximate fuzzy matching:** Multi-error typos (such as `"kaveriya tardng"` or `"mnahtan logistcis"`) are returned by Fuse.js internally but excluded by `maxFuzzyScore: 0.4` to limit unrelated noise. Both `fuzzyThreshold` and `maxFuzzyScore` are configurable in `CompanySearchConfig`.
+- **Single-key Fuse weights:** Because registered and previous names use separate single-key Fuse indexes, Fuse.js normalizes each sole key weight to `1.0`; current-name precedence is enforced explicitly by `MATCH_PRIORITY`.
+- **Bundle size trade-off:** `CorporateDistrictScene` is eagerly bundled so the 3D hero renders immediately on first load without a lazy-load flash, bringing the main JS bundle to ~`896 kB` (`244 kB` gzipped).
