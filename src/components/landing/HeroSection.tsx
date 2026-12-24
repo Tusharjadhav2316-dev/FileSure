@@ -1,23 +1,7 @@
-import { lazy, Suspense, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
 import { Search } from 'lucide-react'
 import { EXAMPLE_SEARCH_QUERIES } from '../../features/companies'
-
-const CorporateDistrictScene = lazy(() =>
-  import('../three/CorporateDistrictScene').then((mod) => ({
-    default: mod.CorporateDistrictScene,
-  })),
-)
-
-function SceneLoadingPlaceholder() {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative mx-auto flex aspect-square w-full max-w-[580px] items-center justify-center overflow-hidden rounded-3xl border border-navy/8 bg-white/60 backdrop-blur-sm"
-    >
-      <div className="h-44 w-44 rounded-full border border-electric/20 bg-ice/80" />
-    </div>
-  )
-}
+import { CorporateDistrictScene } from '../three/CorporateDistrictScene'
 
 interface HeroSectionProps {
   query: string
@@ -108,11 +92,9 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Right Column: Lazy-loaded Three.js 3D Corporate District */}
+        {/* Right Column: Three.js 3D Corporate District (eagerly loaded for instant first paint) */}
         <div className="lg:col-span-6">
-          <Suspense fallback={<SceneLoadingPlaceholder />}>
-            <CorporateDistrictScene />
-          </Suspense>
+          <CorporateDistrictScene />
         </div>
       </div>
     </section>

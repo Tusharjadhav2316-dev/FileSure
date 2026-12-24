@@ -17,14 +17,14 @@ A responsive, client-side Indian company search application built for the FileSu
 ## Design & Implementation Highlights
 
 - **Visual System:** Midnight Navy (`#0B1F3A`), Electric Blue (`#2563EB`), and Ice White (`#F5F8FF`) with `Plus Jakarta Sans` display typography and `Inter` body text.
-- **3D Experience:** Interactive Three.js miniature corporate district code-split via `React.lazy` + `Suspense`, reducing the main JS bundle by `63.0%` (`887.06 kB` → `327.99 kB` raw / `241.52 kB` → `101.62 kB` gzipped), with `ResizeObserver`, off-screen pause, `prefers-reduced-motion` support, WebGL fallback, and full GPU resource disposal.
+- **3D Experience:** Interactive Three.js miniature corporate district eagerly bundled with the main app so it renders immediately alongside the hero content (no lazy-loading delay/placeholder flash), with `ResizeObserver`, off-screen pause, `prefers-reduced-motion` support, WebGL fallback, and full GPU resource disposal.
 - **Data Integrity:** Strictly keys and deduplicates by the 21-character `company_number`; duplicate registered names and previous names remain distinct records.
 
 ---
 
 ## Features
 
-- **Landing Page & 3D Scene:** Approved FileSure visual identity (Midnight Navy `#0B1F3A`, Electric Blue `#2563EB`, Ice White `#F5F8FF`, `Plus Jakarta Sans` + `Inter`) featuring a lazy-loaded interactive Three.js miniature corporate intelligence district with WebGL fallback, `prefers-reduced-motion` support, off-screen render pause, and full resource disposal.
+- **Landing Page & 3D Scene:** Approved FileSure visual identity (Midnight Navy `#0B1F3A`, Electric Blue `#2563EB`, Ice White `#F5F8FF`, `Plus Jakarta Sans` + `Inter`) featuring an eagerly loaded interactive Three.js miniature corporate intelligence district with WebGL fallback, `prefers-reduced-motion` support, off-screen render pause, and full resource disposal.
 - **Intelligent Company Search:** Search across registered company names, previous company names, and 21-character company identification numbers (CIN), with typo tolerance via Fuse.js, explicit priority ranking, and deterministic tie-breaking.
 - **Duplicate-Name Integrity:** Uniqueness is enforced strictly on `company_number`. Multiple distinct companies sharing the same registered name (such as all five `Manthan Logistics Private Limited` records) or previous name always appear as separate cards.
 - **Filters & Sorting:** Dynamic state (10 states) and company status (`Active`, `Amalgamated`, `Strike Off`, `Under Liquidation`) filters derived from the validated dataset, combined with 7 sorting modes (`Relevance`, name A–Z/Z–A, newest/oldest incorporation date, highest/lowest paid-up capital).
@@ -42,7 +42,7 @@ A responsive, client-side Indian company search application built for the FileSu
 - **React** `19.3` & **TypeScript** `6.0` (strict mode)
 - **Vite** `8.4` (`@vitejs/plugin-react` `6.4`)
 - **Tailwind CSS** `4.3` (`@tailwindcss/vite` `4.3`)
-- **Three.js** `0.188` (lazy-loaded 3D corporate district scene)
+- **Three.js** `0.188` (3D corporate district scene, eagerly loaded for instant first paint)
 - **Lucide React** `1.96` (icons)
 - **PapaParse** `5.7` (CSV parsing & test round-trip verification)
 - **Fuse.js** `7.5` (fuzzy name matching)
@@ -227,6 +227,6 @@ filesure-company-search/
 
 - **Approximate fuzzy matching:** Multi-error typos (such as `"kaveriya tardng"` or `"mnahtan logistcis"`) are returned by Fuse.js internally but excluded by `maxFuzzyScore: 0.4` to avoid weak noise. Thresholds are configurable via `CompanySearchConfig`.
 - **Single-key Fuse weights:** Because registered and previous names live in separate single-key Fuse indexes, Fuse.js normalizes each index's sole key weight to `1.0`. Current-name precedence is enforced by `MATCH_PRIORITY`.
-- **Lazy Three.js chunk size:** `CorporateDistrictScene` is code-split into its own ~`569 kB` (`142 kB` gzipped) chunk so it does not block the `328 kB` (`102 kB` gzipped) main app bundle.
+- **Main JS bundle size:** Because `CorporateDistrictScene` is eagerly imported so the 3D hero renders immediately on first load without a lazy-load flash, the main bundle is ~`896 kB` (`244 kB` gzipped).
 - **Browser ANGLE warning:** Chromium logs a non-fatal Three.js internal `texImage3D` warning (`FLIP_Y or PREMULTIPLY_ALPHA`) on WebGL initialization with no visual impact.
 - **Not deployed:** Production deployment configuration has not been added yet.
